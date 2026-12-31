@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>¿Sabes a qué te pareces?</title>
+<meta name="claude:search" content="Página interactiva de regalo en pixel art. Empieza de noche en un campo de girasoles; al tocar el girasol del centro, que está en una islita rodeada de agua, florece y el cielo se vuelve un atardecer naranja y amarillo, con una canción de fondo y control de volumen. Después se tocan seis luces para leer mensajes de cariño y llegar a un mensaje final; al terminar, un cielo estrellado con estrellas fugaces dibuja constelaciones con una última dedicatoria. Tarjeta romántica digital, carta de amor interactiva.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#0b1030;color:#fff3cf;color-scheme:dark;font:400 19px/1.4 "Pixelify Sans","VT323",ui-monospace,monospace;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;image-rendering:pixelated}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+header{position:fixed;inset:0 0 auto;padding:clamp(56px,11.5vh,110px) 20px 0;text-align:center;pointer-events:none;transition:color .8s}
+h1{margin:0 auto;max-width:17ch;font-weight:600;font-size:clamp(30px,min(8.4vw,7vh),56px);line-height:1.08;text-wrap:balance}
+header p{margin:10px auto 0;max-width:30ch}
+.dia header{color:#3a1905}
+#flor,.luz{position:fixed;transform:translate(-50%,-50%)}
+.luz{width:48px;height:48px}
+header.msj h1{font-size:clamp(23px,min(6.4vw,4.6vh),34px);line-height:1.22;max-width:25ch}
+header.fin p{max-width:44ch;text-wrap:balance}
+#sigue{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);min-height:48px;padding:8px 24px;white-space:nowrap;background:#fff6d8;color:#3a1905;font-weight:600;box-shadow:0 -4px #4a2208,0 4px #4a2208,-4px 0 #4a2208,4px 0 #4a2208}
+#luces span{position:fixed;transform:translateX(-50%);font-size:15px;white-space:nowrap;color:#c3cdf6;pointer-events:none}
+#luces span.oro{color:#ffd766;font-size:19px;font-weight:600}
+#sigue.chico{left:auto;right:12px;bottom:max(10px,env(safe-area-inset-bottom));transform:none;padding:8px 12px;font-size:16px;font-weight:400;background:none;box-shadow:none;color:#fff3cf;text-decoration:underline;text-underline-offset:4px}
+#audio{position:fixed;top:8px;right:12px;display:flex;align-items:center;gap:6px;transition:color .8s}
+.dia #audio{color:#3a1905}
+#son{width:44px;height:44px;display:grid;place-items:center}
+#son svg{width:26px;height:26px;fill:currentColor;shape-rendering:crispEdges}
+#son[aria-pressed=true] .on,#son[aria-pressed=false] .off{display:none}
+#vol{appearance:none;-webkit-appearance:none;width:92px;height:44px;margin:0;background:none;cursor:pointer;color:inherit}
+#vol::-webkit-slider-runnable-track{height:4px;background:currentColor}
+#vol::-moz-range-track{height:4px;background:currentColor}
+#vol::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;background:#ffd23f;border:3px solid currentColor}
+#vol::-moz-range-thumb{box-sizing:border-box;width:16px;height:16px;border-radius:0;background:#ffd23f;border:3px solid currentColor}
+#vol:focus-visible{outline:3px solid #fff}
+@media(min-width:700px){header.msj h1{max-width:36ch}header.fin h1{max-width:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<header id="h" aria-live="polite"><h1 id="t"></h1><p id="s"></p></header>
+<button id="flor" aria-label="Tocar el girasol"></button>
+<div id="luces"></div>
+<button id="sigue" hidden></button>
+<div id="audio">
+<button id="son" aria-label="Silenciar música" aria-pressed="false"><svg viewBox="0 0 13 13" aria-hidden="true"><path d="M1 5h2v3H1zM3 4h1v5H3zM4 3h1v7H4zM5 2h1v9H5z"/><path class="on" d="M8 5h1v3H8zM10 3h1v7h-1zM9 2h1v1H9zM9 10h1v1H9z"/><path class="off" d="M8 4h1v1H8zM9 5h1v1H9zM10 6h1v1h-1zM11 7h1v1h-1zM12 8h1v1h-1zM12 4h1v1h-1zM11 5h1v1h-1zM9 7h1v1H9zM8 8h1v1H8z"/></svg></button>
+<input id="vol" type="range" min="0" max="100" value="60" aria-label="Volumen">
+</div>
+
+<script>
+/* ====== TEXTOS: cambia aquí lo que quieras ====== */
+const TEXTOS = {
+  pregunta: '¿Sabes a qué te pareces?',
+  pista: 'Toca el girasol',
+  respuesta: 'A un girasol',
+  bajada: 'Apareces tú y todo se ilumina.',
+  pistaLuces: 'Toca las luces, cada una guarda algo para ti.',
+  mensajes: [
+    'Adoro la forma en la que haces que mis días brillen cuando estás.',
+    'Tus ojos iluminan mi vida al verlos.',
+    'Un girasol es precioso, pero no tanto como tú.',
+    'Adoro cada momento a tu lado, quisiera conservarlo para siempre.',
+    'Gracias por ser lo que eres, una persona increíble y llena de luz.',
+    'Te amo de aquí hasta la infinidad del universo.'
+  ],
+  botonFinal: 'Una última cosa',
+  finalTitulo: 'Eres mi girasol, Vane',
+  final: 'Quería que tuvieras uno que no se marchite y que puedas llevar siempre contigo.',
+  botonCielo: 'Algo más',
+  pistaCielo: 'Toca la estrella que brilla.',
+  cielo: [
+    'Para mí, el cielo era lo más hermoso…',
+    '…hasta que te conocí a ti.',
+    'Iluminas mi vida como las estrellas iluminan la noche.'
+  ],
+  constelaciones: ['Cruz del Sur', 'Orión', 'Vane'],
+  cierre: 'Ahora sí, abre la cajita.'
+};
+/* ================================================ */
+{
+const $=i=>document.getElementById(i), cv=$('c'), g=cv.getContext('2d');
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const B=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5], bay=(x,y)=>(B[(y&3)*4+(x&3)]+.5)/16;
+const hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
+const mix=(a,b,k)=>{const p=hex(a),q=hex(b);return '#'+p.map((v,i)=>Math.round(v+(q[i]-v)*k).toString(16).padStart(2,'0')).join('')};
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+
+const P={
+ noche:{sky:['#0a0e2c','#121a48','#212a68','#3a3f86','#5a5298'],far:'#343b78',farS:'#2a3068',snow:'#aab4e0',near:'#1f2656',hill:'#16293f',ground:'#0f2030',g2:'#17303c',stem:'#1f4644',leaf:'#2b5a50',agua:['#1b2c66','#22387a','#2c4690'],orilla:'#0c1836',brillo:'#8fa3e6',pet:['#56609a','#414a80','#2d3568'],disc:['#23264e','#171a3a']},
+ dia:{sky:['#ee6a1a','#f98a20','#ffa92e','#ffc748','#ffe07c'],far:'#c97b86',farS:'#a8607a',snow:'#ffe8c8',near:'#86557a',hill:'#8fa548',ground:'#4d7a2c',g2:'#6a9636',stem:'#3f7a2a',leaf:'#79a83a',agua:['#8fdcdc','#6cc8d6','#4fb0cb'],orilla:'#2f7f8f',brillo:'#f4fff4',pet:['#ffdc4a','#fbb321','#d9800f'],disc:['#7a4318','#4a2208']}
+};
+
+// Dibuja una flor píxel a píxel; op = apertura de los pétalos
+function flower(x,cx,cy,R,op,p){
+  const n=R<6?8:R<13?12:16, D=R*.42, E=Math.ceil(R);
+  for(let j=-E;j<=E;j++)for(let i=-E;i<=E;i++){
+    const d=Math.hypot(i,j);let c=null;
+    if(d<=D)c=(d>D*.78||((i+j*2)%3===0))?p.disc[1]:p.disc[0];
+    else{
+      const a=Math.atan2(j,i)/(2*Math.PI)*n+n;
+      const u=Math.abs((a%1)-.5)*2, v=1-u;            // u: pétalo delantero, v: trasero
+      const f=D+(R*.88-D)*op*(1-Math.pow(u,2.2)*.75), b=D+(R-D)*op*(1-Math.pow(v,2.2)*.8);
+      if(d<=f)c=u>.78&&R>7?p.pet[2]:(d<D*1.35&&R>5?p.pet[1]:(j>R*.35?p.pet[1]:p.pet[0]));
+      else if(d<=b)c=d>b-1.2&&R>7?p.pet[2]:p.pet[1];
+    }
+    if(c){x.fillStyle=c;x.fillRect(Math.round(cx+i),Math.round(cy+j),1,1)}
+  }
+}
+const mixP=q=>({pet:['#d2b05c','#a88644','#76603f'].map((c,i)=>mix(c,P.dia.pet[i],q)),disc:['#4a3040','#2c1c34'].map((c,i)=>mix(c,P.dia.disc[i],q))});
+let D=0,T,estr=[],cons=[];
+let W,H,S,hor,hx,hy,R,base,rx,ry,py,tmp,bg={},spr={},field=[],stars=[],bits=[],A,Bc,out;
+const ridge=(x,k,a)=>{const t=(z)=>Math.abs(((z%2)+2)%2-1);return a*(.55*t(x/47*k+.3)+.3*t(x/19*k+.9)+.15*t(x/7*k))};
+
+function build(){
+  const vw=innerWidth,vh=innerHeight;
+  S=Math.max(2,Math.floor(Math.min(vw/125,vh/190)));
+  W=Math.ceil(vw/S);H=Math.ceil(vh/S);
+  cv.width=W;cv.height=H;cv.style.width=W*S+'px';cv.style.height=H*S+'px';
+  A=mk(W,H);Bc=mk(W,H);out=g.createImageData(W,H);
+  hor=Math.round(H*.62);hx=W>>1;hy=Math.round(H*.52);R=Math.round(Math.min(W*.18,H*.135));base=Math.round(H*.765);
+  rx=Math.round(Math.min(R*2.3,W*.43));ry=Math.round(H*.098);py=base+3;
+  seed=7;
+  for(const k in P){
+    const p=P[k],c=mk(W,H),x=c.getContext('2d'),px=(a,b,q)=>{x.fillStyle=q;x.fillRect(a,b,1,1)};
+    for(let j=0;j<hor;j++)for(let i=0;i<W;i++){
+      const v=j/hor*(p.sky.length-1),b=Math.floor(v);px(i,j,p.sky[Math.min(p.sky.length-1,b+(v-b>bay(i,j)?1:0))]);
+    }
+    if(k==='dia'){ // nubes finas en franjas
+      x.fillStyle='#ffd694';
+      [[.12,.2,.3],[.72,.29,.34],[.04,.4,.22],[.8,.44,.2]].forEach(([a,b,w])=>{
+        const X=Math.round(a*W),Y=Math.round(b*hor*1.2),w0=Math.round(w*Math.min(W,200));
+        x.fillRect(X,Y,w0,2);x.fillRect(X+5,Y-1,w0*.55|0,1);x.fillRect(X-4,Y+2,w0*.6|0,1)});
+    }
+    const m=mk(W,H),y=m.getContext('2d'),q=(a,b,h,c)=>{y.fillStyle=c;y.fillRect(a,b,1,h)};
+    for(let i=0;i<W;i++){
+      const e=Math.abs(i-hx)/W, a=ridge(i,1,H*.17)+e*H*.09, top=Math.round(hor-a-3), up=ridge(i+1,1,H*.17)>ridge(i,1,H*.17);
+      q(i,top,a+4,up?p.farS:p.far);
+      const sn=Math.round(a-H*.115+((i*7)%4));if(sn>0)q(i,top,sn,up?mix(p.snow,p.far,.35):p.snow);
+      const b=ridge(i+31,1.6,H*.06)+2;q(i,Math.round(hor-b),b+2,p.near);
+      const h=5+3*Math.sin(i/23)+2*Math.sin(i/9+1);q(i,Math.round(hor-h),h+2,p.hill);
+    }
+    y.fillStyle=p.ground;y.fillRect(0,hor,W,H-hor);
+    for(let i=0;i<W*(H-hor)/9;i++){y.fillStyle=i%2?p.g2:p.stem;y.fillRect(rnd()*W|0,hor+rnd()*(H-hor)|0,1,2)}
+    // orilla de la laguna
+    oval(y,hx,py,rx+3,ry+2,p.leaf);oval(y,hx,py+1,rx+2,ry+1,p.orilla);
+    bg[k]={sky:c,land:m};
+    spr[k]=[3,4,5,7,9,12].map(r=>{const s=mk(r*2+3,r*2+3);flower(s.getContext('2d'),r+1,r+1,r,1,p);return s});
+    laguna(k,p);
+  }
+  field=[];
+  for(let y=hor+1;y<H+10;){
+    const d=(y-hor)/(H-hor), z=Math.min(5,Math.floor(d*5.4)), r=[3,4,5,7,9,12][z], step=r*1.75;
+    for(let x=-r+rnd()*step;x<W+r;x+=step*(.85+rnd()*.4)){
+      const Y=y+(rnd()-.5)*r*.7, inside=Math.hypot((x-hx)/(rx+r*.8),(Y-py)/(ry+r*.55))<1, behind=Math.abs(x-hx)<R*.55+r&&Y<base;
+      if(!inside&&!behind)field.push({x,y:Y,z,r,f:rnd()*6});
+    }
+    y+=r*.95;
+  }
+  field.sort((a,b)=>a.y-b.y);
+  stars=Array.from({length:W*H/330|0},()=>({x:rnd()*W|0,y:rnd()*hor*.85|0,f:rnd()*6,b:rnd()>.86}));
+  bits=Array.from({length:Math.min(46,W/4|0)},()=>({x:rnd()*W,y:H*.35+rnd()*H*.6,f:rnd()*6,v:.4+rnd()}));
+  // cielo del final: lienzo más alto, la cámara sube D píxeles
+  D=Math.round(H*.38);T=mk(W,H+D);T.d=D;
+  const al=bg.alto=mk(W,D),z=al.getContext('2d');
+  for(let j=0;j<D;j++)for(let i=0;i<W;i++){z.fillStyle=j/D>bay(i,j)?P.noche.sky[0]:'#05061a';z.fillRect(i,j,1,1)}
+  estr=Array.from({length:W*H/62|0},(_,i)=>{
+    let x=rnd()*W,y=rnd()*(hor*.9+D)-D;
+    if(i%5<3)y=-D+(hor+D)*(.95-.8*x/W)+(rnd()+rnd()+rnd()-1.5)*H*.13; // Vía Láctea
+    return {x:x|0,y:y|0,f:rnd()*6,c:i%5<3?['#5d6bb0','#7f8bcb','#8d78b8'][i%3]:['#9aa5dc','#fff6dc','#ffd9b0'][i%3],b:i%23===0};
+  }).filter(e=>e.y<hor*.9);
+  const m=Math.min(W*.13,H*.085),fl=[...Array(16)].map((_,i)=>{const a=i*Math.PI/8-Math.PI/2,q=i%2?.52:1;return [Math.cos(a)*q,Math.sin(a)*q]});
+  cons=[
+   {x:W/2-Math.min(W*.3,H*.36),y:H*.44,r:m,t:1,pts:[[0,-1],[.1,1],[-.65,.1],[.55,-.15],[.3,.3]],lin:[[0,1],[2,3]]},
+   {x:W/2+Math.min(W*.3,H*.36),y:H*.44,r:m*1.05,t:6,pts:[[.5,.85],[-.45,.75],[.17,-.05],[0,0],[-.17,.07],[.35,-.85],[-.5,-.8]],lin:[[6,4],[4,1],[1,0],[0,2],[2,5],[5,6],[2,3],[3,4]]},
+   {x:W/2,y:H*(W<H?.62:.55),r:Math.min(W*.19,H*.1),t:16,oro:1,pts:[...fl,[0,0]],lin:[...fl.map((_,i)=>[i,(i+1)%16]),...[1,3,5,7,9,11,13,15].map(i=>[i,(i+2)%16])]}
+  ].map((q,i)=>({...q,k:cons[i]?.k||0,ver:cons[i]?.ver,ok:cons[i]?.ok,b:cons[i]?.b,n:cons[i]?.n,pts:q.pts.map(([u,v])=>[Math.round(q.x+u*q.r),Math.round(q.y+v*q.r)])}));
+  place();
+}
+// Laguna: agua + reflejos (una vez), isla aparte; scene() ondula las filas
+function oval(x,cx,cy,a,b,c){x.fillStyle=c;for(let j=-b;j<=b;j++){const w=Math.round(a*Math.sqrt(1-(j/(b+.5))**2));x.fillRect(cx-w,cy+j,w*2+1,1)}}
+function laguna(k,p){
+  const h=ry*2+1,w=mk(W,h),x=w.getContext('2d'),dia=k==='dia';
+  for(let j=0;j<h;j++)for(let i=0;i<W;i++){const v=j/h*2,b=Math.floor(v);x.fillStyle=p.agua[Math.min(2,b+(v-b>bay(i,j)?1:0))];x.fillRect(i,j,1,1)}
+  // girasoles de la orilla, de cabeza
+  x.globalAlpha=dia?.8:.7;
+  for(let i=-rx+4;i<rx;i+=6){
+    const z=1+(Math.abs(i*7)%3===0?1:0),sp=spr[k][z],e=ry-ry*Math.sqrt(1-(i/rx)**2);
+    x.fillStyle=p.stem;x.fillRect(hx+i,e|0,1,3);
+    x.save();x.translate(hx+i-(sp.width>>1),Math.round(e+2+sp.height+(i&1)));x.scale(1,-1);x.drawImage(sp,0,0);x.restore();
+  }
+  // reflejo del girasol principal, achatado
+  const f=mk(R*2+3,R*2+3),q=dia?1:0,cy=ry+Math.round(ry*.68),fh=Math.round(ry*.72);
+  flower(f.getContext('2d'),R+1,R+1,R,dia?1:.42,mixP(q));
+  x.fillStyle=p.stem;x.fillRect(hx-1,ry,3,cy-ry);
+  x.globalAlpha=dia?.85:.75;x.imageSmoothingEnabled=false;
+  x.save();x.translate(0,cy+(fh>>1));x.scale(1,-1);x.drawImage(f,hx-R-1,0,f.width,fh);x.restore();
+  const m=mk(W,h);oval(m.getContext('2d'),hx,ry,rx,ry,'#000');
+  // islita
+  const s=mk(W,H),y=s.getContext('2d'),a=Math.round(R*.78),b=Math.max(3,Math.round(ry*.24));
+  oval(y,hx,base+3,a+2,b+1,p.brillo);oval(y,hx,base+2,a+1,b+1,dia?'#7a4f22':'#1a1d3c');oval(y,hx,base+1,a,b,dia?'#a06c30':'#262a50');oval(y,hx,base-1,a,b,p.g2);oval(y,hx,base-2,a-2,b-1,p.leaf);
+  for(let i=-a+3;i<a-2;i+=3){y.fillStyle=p.stem;y.fillRect(hx+i,base-3+(i*5&3),1,2)}
+  // nenúfares
+  [[-.72,.28],[.7,.34],[.6,-.3]].forEach(([u,v],n)=>{const X=Math.round(hx+u*rx),Y=Math.round(py+v*ry);oval(y,X,Y+1,4,1,p.orilla);oval(y,X,Y,4,1,p.leaf);if(n<2){y.fillStyle=dia?'#fff':'#aab4e0';y.fillRect(X-1,Y-2,3,2);y.fillStyle=dia?'#ff9fb0':'#7f7bb8';y.fillRect(X,Y-2,1,1)}});
+  Object.assign(bg[k],{agua:w,mask:m,isla:s});tmp=mk(W,h);
+}
+function pinta(x,k,t){
+  const b=bg[k],y=tmp.getContext('2d'),h=tmp.height;
+  y.globalCompositeOperation='source-over';
+  for(let j=0;j<h;j++)y.drawImage(b.agua,0,j,W,1,Math.round(Math.sin(t*1.7+j*.75)*(.6+j/h)),j,W,1);
+  y.fillStyle=P[k].brillo;
+  for(let i=0;i<16;i++){const o=Math.sin(t*1.3+i*2.1);if(o<.1)continue;const l=1+Math.round(o*4);y.fillRect(Math.round(hx+(((i*61)%100)/50-1)*rx*.9-l/2),(i*37)%h,l,1)}
+  y.globalCompositeOperation='destination-in';y.drawImage(b.mask,0,0);
+  x.drawImage(tmp,0,py-ry);x.drawImage(b.isla,0,0);
+}
+function disc(x,cx,cy,r,c,soft=0){
+  x.fillStyle=c;const E=Math.ceil(r+soft);
+  for(let j=-E;j<=E;j++)for(let i=-E;i<=E;i++){const d=Math.hypot(i,j);if(d<=r||(soft&&(d-r)/soft<1-bay(cx+i&3,cy+j&3)&&(cx+i+cy+j)%2===0))x.fillRect(cx+i,cy+j,1,1)}
+}
+function scene(cv2,k,t,rise){
+  const x=cv2.getContext('2d',{willReadFrequently:true}),p=P[k];
+  if(cv2.d){x.setTransform(1,0,0,1,0,cv2.d);x.drawImage(bg.alto,0,-cv2.d)}
+  x.drawImage(bg[k].sky,0,0);
+  if(k==='noche'){
+    for(const s of stars){const o=Math.sin(t*1.6+s.f);if(o<-.75)continue;x.fillStyle=o>.4?'#fff6dc':'#9aa5dc';x.fillRect(s.x,s.y,1,1);if(s.b&&o>.2){x.fillStyle='#7f8bcb';x.fillRect(s.x-1,s.y,3,1);x.fillRect(s.x,s.y-1,1,3);x.fillStyle='#fff';x.fillRect(s.x,s.y,1,1)}}
+    if(cv2.d)for(const e of estr){const o=calm?1:Math.sin(t*1.4+e.f);if(o<-.8)continue;x.fillStyle=e.c;x.fillRect(e.x,e.y,1,1);if(e.b&&o>0){x.fillRect(e.x-1,e.y,3,1);x.fillRect(e.x,e.y-1,1,3);x.fillStyle='#fff';x.fillRect(e.x,e.y,1,1)}}
+    else{const mx=Math.round(W*.14),my=Math.round(H*.065);disc(x,mx,my,7,'#f5edcf',3);disc(x,mx-2,my-1,1,'#d3cbb4');disc(x,mx+3,my+2,1,'#d3cbb4')}
+  }else{
+    const sy=Math.round(hor+R*1.6-(hor+R*1.6-hy)*rise);
+    disc(x,hx,sy,Math.round(R*1.95),'#ffeb9c',Math.round(R*.8));disc(x,hx,sy,Math.round(R*1.6),'#fff9dc');
+  }
+  x.drawImage(bg[k].land,0,0);
+  pinta(x,k,t);
+  // tallo principal
+  const st=Math.max(2,Math.round(R*.13));
+  x.fillStyle=p.stem;x.fillRect(hx-(st>>1),hy,st,base-hy);x.fillStyle=p.leaf;x.fillRect(hx-(st>>1),hy,1,base-hy);
+  for(const s of[-1,1]){const ly=base-Math.round((base-hy)*(s<0?.3:.42)),L=Math.round(R*.75);
+    for(let i=0;i<L;i++){const h=Math.max(1,Math.round(Math.sin(i/L*Math.PI)*R*.2));x.fillStyle=p.leaf;x.fillRect(hx+s*(i+1),ly-Math.round(i*.45)-h,1,h);x.fillStyle=p.stem;x.fillRect(hx+s*(i+1),ly-Math.round(i*.45),1,Math.max(1,h>>1))}}
+  for(const f of field){
+    const w=calm?0:Math.round(Math.sin(t*1.1+f.x*.05+f.f*.3)*(f.z>2?1:.6));
+    if(f.z>1){x.fillStyle=p.stem;x.fillRect(f.x|0,f.y|0,f.z>3?2:1,f.r*2.2);x.fillStyle=p.leaf;x.fillRect((f.x|0)-f.z,(f.y+f.r*1.3)|0,f.z*2+1,1)}
+    x.drawImage(spr[k][f.z],(f.x-f.r-1|0)+w,f.y-f.r-1|0);
+  }
+}
+// ---- estado ----
+let fase='noche',t0=0,k=0,abiertas=0,fin=false,lluvia=[],last=0,luces=[],cielo=0,c=0,off=0,fug=[],prox=0;
+function frame(ms){
+  requestAnimationFrame(frame);
+  if(ms-last<62)return;last=ms;
+  const t=calm?1:ms/1000;
+  if(fase==='alba'){k=Math.min(1,(ms-t0)/(calm?1:4200));if(k>=1)fase='dia'}
+  if(cielo){
+    c=Math.min(1,(ms-cielo)/(calm?1:6000));const p1=Math.min(1,c/.5),e=Math.max(0,(c-.5)/.5);off=Math.round(D*(e*e*(3-2*e)));
+    scene(T,'noche',t,1);
+    if(p1<1){ // la noche baja desde arriba
+      scene(A,'dia',t,1);
+      const a32=new Uint32Array(A.getContext('2d').getImageData(0,0,W,H).data.buffer),b32=new Uint32Array(T.getContext('2d').getImageData(0,D,W,H).data.buffer),o=new Uint32Array(out.data.buffer),sf=H*.35;
+      for(let y=0,i=0;y<H;y++){const d=(p1*(H+sf)-y)/sf;for(let x=0;x<W;x++,i++)o[i]=d>bay(x,y)?b32[i]:a32[i]}
+      g.putImageData(out,0,0);
+    }else g.drawImage(T,0,D-off,W,H,0,0,W,H);
+    estrellas(t,ms);
+  }else if(k===0||k===1){scene(A,k?'dia':'noche',t,1);g.drawImage(A,0,0)}
+  else{
+    scene(A,'noche',t,0);scene(Bc,'dia',t,1-Math.pow(1-k,2.2));
+    const a=A.getContext('2d').getImageData(0,0,W,H).data,b=Bc.getContext('2d').getImageData(0,0,W,H).data;
+    const a32=new Uint32Array(a.buffer),b32=new Uint32Array(b.buffer),o=new Uint32Array(out.data.buffer);
+    const rad=Math.pow(k/.75,1.5)*Math.hypot(W/2,H*.55),soft=26;
+    for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){const d=(rad-Math.hypot(x-hx,y-hy))/soft;o[i]=d>bay(x,y)?b32[i]:a32[i]}
+    g.putImageData(out,0,0);
+  }
+  if(k<.06){ // halo que invita a tocar
+    const r=R*(1.15+.18*Math.sin(t*2.4));
+    for(let j=-2*R;j<=2*R;j++)for(let i=-2*R;i<=2*R;i++){const d=Math.hypot(i,j);if(d<r*1.5&&(1-d/(r*1.5))*.8>bay(hx+i,hy+j)){g.fillStyle=d<r?'#8f7a62':'#5d5480';g.fillRect(hx+i,hy+j,1,1)}}
+  }
+  if(cielo&&c>.3){ // el girasol sigue encendido bajo las estrellas
+    const r=R*(1.75+(calm?0:.1*Math.sin(t*1.8))),v=Math.min(1,(c-.3)*2);
+    for(let j=-r|0;j<=r;j++)for(let i=-r|0;i<=r;i++){const d=Math.hypot(i,j);if((1-d/r)*1.1*v>bay(hx+i,hy+off+j)){g.fillStyle=d<R*1.25?'#e0a040':'#8a6a62';g.fillRect(hx+i,hy+off+j,1,1)}}
+  }
+  const q=Math.min(1,k*1.8),op=q<1?.42+.58*(1-Math.pow(1-q,3))+.1*Math.sin(q*Math.PI):1;
+  flower(g,hx+(calm?0:Math.round(Math.sin(t*.9)*.7)),hy+off,R,op,mixP(q));
+  for(const b of bits){
+    if(!calm){b.x+=k>.5&&!cielo?.35*b.v:Math.sin(t+b.f)*.25;b.y+=k>.5&&!cielo?-.12*b.v:Math.cos(t*.8+b.f)*.2;if(b.x>W)b.x=0;if(b.y<H*.25)b.y=H}
+    if(k<.5||cielo){if(b.y>H*.7&&cielo||!cielo)if(Math.sin(t*2*b.v+b.f)>.1){g.fillStyle='#f4f08a';g.fillRect(b.x|0,b.y|0,1,1)}}
+    else{g.fillStyle='#fffbe0';g.fillRect(b.x|0,b.y|0,1,1)}
+  }
+  if(fin&&!cielo&&!calm&&lluvia.length<60)lluvia.push({x:Math.random()*W,y:-4,v:.6+Math.random(),f:Math.random()*6});
+  lluvia=lluvia.filter(l=>l.y<H&&!(l.vida&&--l.vida<=0));
+  for(const l of lluvia){l.x+=(l.vx||0)+Math.sin(t*2+l.f)*.5;l.y+=l.v;g.fillStyle=l.f>3?'#ffe45c':'#fff3b8';g.fillRect(l.x|0,l.y|0,3,1);g.fillRect((l.x|0)+1,(l.y|0)+1,2,1)}
+  if(fase==='dia'&&!fin)luces.forEach((l,i)=>{
+    const x=Math.round(l.x),y=Math.round(l.y+(calm||l.ok?0:Math.sin(t*2+i)*1.5));
+    if(l.ok){flower(g,x,y,5,1,P.dia);return}
+    const z=Math.sin(t*3+i)>0?5:4;
+    g.fillStyle='#b4540a';g.fillRect(x-z-1,y-1,z*2+3,3);g.fillRect(x-1,y-z-1,3,z*2+3);g.fillRect(x-3,y-3,7,7);
+    g.fillStyle='#fff';g.fillRect(x-z,y,z*2+1,1);g.fillRect(x,y-z,1,z*2+1);g.fillRect(x-2,y-2,5,5);
+  });
+}
+function trazo(a,b,q,col){
+  const n=Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]));g.fillStyle=col;
+  for(let i=2;i<n*q-1;i++)if(i%3)g.fillRect(Math.round(a[0]+(b[0]-a[0])*i/n),Math.round(a[1]+(b[1]-a[1])*i/n),1,1);
+}
+function brillo(x,y,z,col){g.fillStyle=col;g.fillRect(x-z,y,z*2+1,1);g.fillRect(x,y-z,1,z*2+1);if(z>1)g.fillRect(x-1,y-1,3,3);g.fillStyle='#fff';g.fillRect(x,y,1,1)}
+function estrellas(t,ms){
+  if(c<1)return;
+  if(!calm&&ms>prox){ // estrellas fugaces
+    const s=Math.random()<.5?-1:1;fug.push({x:W*(.5-s*(.1+Math.random()*.45)),y:Math.random()*H*.3,s:s*(2.6+Math.random()*1.6),v:1.1+Math.random()*.7,n:0});
+    prox=ms+(cons[2]?.ok?350:900)+Math.random()*(cons[2]?.ok?700:1600);
+  }
+  fug=fug.filter(f=>f.n<26);
+  for(const f of fug){f.n++;f.x+=f.s;f.y+=f.v;const l=Math.min(f.n,26-f.n,9)*1.6;
+    for(let i=0;i<l;i++){g.fillStyle=i<2?'#ffffff':i<6?'#c3cdf6':'#5d6bb0';g.fillRect(Math.round(f.x-f.s*i*.45),Math.round(f.y-f.v*i*.45),i<2?2:1,1)}}
+  for(const q of cons){
+    if(!q.ver)continue;
+    if(q.ok){
+      q.k=calm?1:Math.min(1,q.k+.028);const n=q.lin.length;
+      q.lin.forEach(([a,b],i)=>{const v=Math.min(1,q.k*n-i);if(v>0)trazo(q.pts[a],q.pts[b],v,q.oro?'#e0a040':'#7f93e0')});
+      q.pts.forEach((p,i)=>{if(q.k*q.pts.length>=i)brillo(p[0],p[1],(q.oro?i%2===0:i<4)&&Math.sin(t*2+i)>-.5?2:1,q.oro?'#ffd766':'#dfe6ff')});
+    }else{const p=q.pts[q.t],z=calm?5:4+Math.round(Math.sin(t*3.4)*1.6);
+      g.fillStyle='#5d6bb0';g.fillRect(p[0]-z-2,p[1],z*2+5,1);g.fillRect(p[0],p[1]-z-2,1,z*2+5);brillo(p[0],p[1],z,q.oro?'#ffd766':'#fff6dc');g.fillStyle='#fff';g.fillRect(p[0]-1,p[1]-1,3,3)}
+  }
+}
+function place(){
+  const f=$('flor');f.style.cssText=`left:${hx*S}px;top:${hy*S}px;width:${R*2.4*S}px;height:${R*2.4*S}px`;
+  TEXTOS.mensajes.forEach((_,i)=>{
+    const n=TEXTOS.mensajes.length,a=-Math.PI/2+(i+.5)/n*2*Math.PI,r=R*1.3+9,l=luces[i]||(luces[i]={});
+    l.x=hx+Math.cos(a)*Math.min(r*1.08,W/2-9);l.y=hy+Math.sin(a)*r;
+    if(l.b){l.b.style.left=l.x*S+'px';l.b.style.top=l.y*S+'px'}
+  });
+  for(const q of cons){
+    if(q.b){q.b.style.left=q.pts[q.t][0]*S+'px';q.b.style.top=q.pts[q.t][1]*S+'px'}
+    if(q.n){q.n.style.left=q.x*S+'px';q.n.style.top=(q.y+q.r+3)*S+'px'}
+  }
+}
+// ---- música: melodía original, se genera en el momento (sin archivos) ----
+let ac,master,eco,mudo=false,reloj2,compas=0,cuando=0;
+const hz=m=>440*Math.pow(2,(m-69)/12), PULSO=60/76;
+function audio(){
+  if(!ac){
+    ac=new (window.AudioContext||window.webkitAudioContext)();
+    master=ac.createGain();master.gain.value=0;
+    const lim=ac.createDynamicsCompressor();master.connect(lim).connect(ac.destination);
+    eco=ac.createDelay(1);eco.delayTime.value=PULSO*.75;
+    const fb=ac.createGain(),wet=ac.createGain(),lp=ac.createBiquadFilter();fb.gain.value=.34;wet.gain.value=.3;lp.frequency.value=2200;
+    eco.connect(lp).connect(fb).connect(eco);lp.connect(wet).connect(master);
+    volumen();
+  }
+  if(ac.state!=='running')ac.resume();
+}
+function volumen(){
+  const v=$('vol').value/100,off=mudo||v===0;
+  $('son').setAttribute('aria-pressed',off);
+  if(ac)master.gain.setTargetAtTime(off?0:v*v*1.6,ac.currentTime,.05);
+}
+function voz(f,t,v,dur,tipo='sine',ataque=.008){
+  const o=ac.createOscillator(),q=ac.createGain();o.type=tipo;o.frequency.value=f;
+  q.gain.setValueAtTime(0,t);q.gain.linearRampToValueAtTime(v,t+ataque);q.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(q);q.connect(master);if(ataque<.1)q.connect(eco);o.start(t);o.stop(t+dur+.05);
+}
+const caja=(m,t,v)=>{voz(hz(m),t,v,1.6);voz(hz(m)*2,t,v*.35,.9);voz(hz(m)*4,t,v*.12,.3)}; // timbre de cajita musical
+function nota(f,d=0,v=.07){try{audio();voz(f,ac.currentTime+d,v*1.6,1.2,'triangle',.02)}catch(e){}}
+const AC={C:[48,55,60,64,67],Am:[45,57,60,64,67],F:[41,57,60,64,69],G:[43,55,59,62,67],Em:[40,55,59,62,67],Dm:[38,57,60,65,69]};
+const TEMA=[['C',0,76,1.5,79,2,76],['Am',0,72,1,74,2,76],['F',0,81,1.5,79,2.5,76],['G',0,74,2,79],
+ ['C',0,76,1.5,79,2,84],['Em',0,83,1.5,79,2,76],['F',0,77,1,76,2,72,3,74],['G',0,74,2.5,71],
+ ['F',0,81,1,84,2.5,81],['G',0,83,1.5,79,2.5,74],['Em',0,79,1.5,76,3,71],['Am',0,72,1,76,2,81],
+ ['F',0,84,1.5,81,2.5,77],['C',0,79,1.5,76,2.5,72],['Dm',0,74,1,77,2,81,3,77],['G',0,79,2,74]];
+function toca(){
+  if(ac.state!=='running')return;
+  if(cuando<ac.currentTime)cuando=ac.currentTime+.1;
+  while(cuando<ac.currentTime+.6){
+    const [n,...mel]=TEMA[compas%16],a=AC[n],t=cuando;
+    voz(hz(a[0]),t,.16,3,'triangle',.03);
+    a.slice(1).forEach(m=>voz(hz(m),t,.022,3.6,'triangle',.7));
+    [1,2,3,4,3,2,3,2].forEach((i,k)=>voz(hz(a[i]),t+k*PULSO/2,.045,1));
+    if(compas>1)for(let i=0;i<mel.length;i+=2)caja(mel[i+1],t+mel[i]*PULSO,.13);
+    cuando+=PULSO*4;compas++;
+  }
+}
+// Si junto a la página existe cancion.mp3, suena esa canción en bucle; si no, la melodía de arriba.
+const mp3=fetch('cancion.mp3').then(x=>x.ok?x.arrayBuffer():null)
+  .then(d=>d&&new OfflineAudioContext(2,1,44100).decodeAudioData(d)).catch(()=>null); // lista antes del primer toque
+let sonando=false;
+async function musica(){
+  if(sonando)return;sonando=true;
+  try{audio();const b=await mp3;
+    if(b){const f=ac.createBufferSource(),q=ac.createGain();f.buffer=b;f.loop=true;q.gain.setValueAtTime(0,ac.currentTime);q.gain.linearRampToValueAtTime(.42,ac.currentTime+2.5);f.connect(q).connect(master);f.start();return}
+    if(!reloj2){cuando=ac.currentTime+2.4;reloj2=setInterval(toca,150)}
+  }catch(e){}
+}
+$('son').onclick=()=>{mudo=$('son').getAttribute('aria-pressed')==='false';if(!mudo&&+$('vol').value===0)$('vol').value=50;volumen()};
+$('vol').oninput=()=>{mudo=false;volumen()};
+document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
+const esc=[392,440,523.25,587.33,659.25,783.99,880];
+
+let reloj,esperas=[];const luego=(f,ms)=>esperas.push(setTimeout(f,calm?50:ms));
+function escribe(el,txt,fin){
+  clearInterval(reloj);if(calm){el.textContent=txt;fin&&fin();return}
+  let i=0;el.textContent='';reloj=setInterval(()=>{el.textContent=txt.slice(0,++i);if(i>=txt.length){clearInterval(reloj);fin&&fin()}},65);
+}
+function noche(){
+  esperas.forEach(clearTimeout);esperas=[];cielo=0;c=0;off=0;fug=[];cons.forEach(q=>{q.k=0;q.ver=q.ok=false;q.b=q.n=null});
+  fase='noche';k=0;abiertas=0;fin=false;lluvia=[];luces.forEach(l=>{l.ok=false;l.b=null});
+  document.body.className='';$('luces').innerHTML='';$('h').className='';$('sigue').hidden=true;$('sigue').className='';$('flor').hidden=false;$('s').textContent='';
+  escribe($('t'),TEXTOS.pregunta,()=>{$('s').textContent=TEXTOS.pista});
+}
+$('flor').onclick=()=>{
+  if(fase!=='noche')return;
+  clearInterval(reloj);fase='alba';t0=performance.now();$('flor').hidden=true;$('t').textContent='';$('s').textContent='';
+  esc.forEach((f,i)=>nota(f,i*.32));musica();
+  setTimeout(()=>{document.body.className='dia';escribe($('t'),TEXTOS.respuesta,()=>{$('s').textContent=TEXTOS.bajada})},calm?0:2600);
+  setTimeout(()=>{
+    $('s').textContent=TEXTOS.pistaLuces;
+    luces.forEach((l,i)=>{const b=l.b=document.createElement('button');b.className='luz';b.setAttribute('aria-label','Luz '+(i+1));b.onclick=()=>abre(l,i);$('luces').append(b)});place();
+  },calm?50:6600);
+};
+function abre(l,i){
+  if(!l.ok){l.ok=true;l.m=TEXTOS.mensajes[abiertas++];for(let j=0;j<9;j++)lluvia.push({x:l.x,y:l.y,v:Math.random()*1.6-.5,vx:Math.random()*2-1,f:Math.random()*6,vida:24})}
+  nota(esc[i%7]);nota(esc[i%7]*1.5,.12,.04);
+  const n=luces.length;clearInterval(reloj);$('h').className='msj';$('t').textContent=l.m;$('s').textContent=abiertas+' de '+n;
+  if(abiertas===n){$('sigue').textContent=TEXTOS.botonFinal;$('sigue').hidden=false}
+}
+$('sigue').onclick=()=>{
+  if(cielo)return noche();
+  if(fin)return subir();
+  fin=true;$('luces').innerHTML='';[523.25,659.25,783.99,1046.5].forEach((f,i)=>nota(f,i*.18));
+  $('h').className='fin';$('s').textContent='';escribe($('t'),TEXTOS.finalTitulo,()=>{$('s').textContent=TEXTOS.final});
+  $('sigue').textContent=TEXTOS.botonCielo;
+};
+function subir(){
+  clearInterval(reloj);cielo=performance.now();$('sigue').hidden=true;$('h').className='msj';$('t').textContent='';$('s').textContent='';
+  [880,783.99,659.25,523.25,392].forEach((f,i)=>nota(f,i*.4,.05));
+  luego(()=>{document.body.className=''},1500);
+  luego(()=>{$('s').textContent=TEXTOS.pistaCielo;aparece(0)},6200);
+}
+function aparece(i){
+  const q=cons[i],b=document.createElement('button');q.ver=true;q.b=b;b.className='luz';b.setAttribute('aria-label','Estrella '+(i+1));
+  b.onclick=()=>{
+    const q=cons[i];if(q.ok)return;q.ok=true;b.remove();q.b=null;
+    [0,2,4,6].forEach((n,j)=>nota(esc[(n+i)%7]*2,j*.16,.045));
+    $('s').textContent='';escribe($('t'),TEXTOS.cielo[i]);
+    luego(()=>{const q=cons[i],n=q.n=document.createElement('span');n.textContent=TEXTOS.constelaciones[i];if(q.oro)n.className='oro';$('luces').append(n);place()},2300);
+    if(i<2)luego(()=>aparece(i+1),3300);
+    else luego(()=>{$('s').textContent=TEXTOS.cierre;$('sigue').textContent='Ver de nuevo';$('sigue').className='chico';$('sigue').hidden=false},5600);
+  };
+  $('luces').append(b);place();
+}
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(build,120)});
+build();noche();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
